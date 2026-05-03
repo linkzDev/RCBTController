@@ -3,19 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>DIA - RC Controller</title>
+    <title>DIA - Smart RC Controller</title>
     <style>
         :root {
             --primary: #00f2ff;
-            --secondary: #0062ff;
+            --accent: #0062ff;
             --bg: #0b0e14;
-            --card-bg: rgba(255, 255, 255, 0.05);
+            --glass: rgba(255, 255, 255, 0.07);
         }
 
         body {
             margin: 0;
             padding: 0;
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: radial-gradient(circle at center, #1a1f2c 0%, var(--bg) 100%);
             color: white;
             display: flex;
@@ -23,167 +23,172 @@
             align-items: center;
             height: 100vh;
             overflow: hidden;
+            touch-action: none; /* Mencegah scroll saat main */
         }
 
         .header {
-            margin-top: 20px;
+            margin-top: 25px;
             text-align: center;
+            z-index: 10;
         }
 
         .header h1 {
             margin: 0;
-            font-size: 1.5rem;
-            letter-spacing: 2px;
-            color: var(--primary);
-            text-shadow: 0 0 10px rgba(0, 242, 255, 0.5);
+            font-size: 1.8rem;
+            letter-spacing: 3px;
+            background: linear-gradient(to right, var(--primary), #fff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 15px rgba(0, 242, 255, 0.3);
         }
 
-        .status-bar {
-            margin-top: 10px;
-            font-size: 0.8rem;
-            padding: 5px 15px;
+        .status-indicator {
+            margin-top: 8px;
+            font-size: 0.85rem;
+            padding: 6px 16px;
             border-radius: 20px;
-            background: var(--card-bg);
+            background: var(--glass);
             border: 1px solid rgba(255,255,255,0.1);
+            display: inline-block;
         }
 
-        /* Container Utama */
-        .control-container {
+        /* Layout Kontrol */
+        .main-layout {
             flex: 1;
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             width: 100%;
-            max-width: 400px;
         }
 
-        /* Tombol Koneksi */
-        .conn-btn {
-            background: linear-gradient(45deg, var(--secondary), var(--primary));
+        .btn-connect {
+            background: linear-gradient(45deg, var(--accent), var(--primary));
             border: none;
-            padding: 12px 30px;
+            padding: 15px 40px;
             color: white;
             font-weight: bold;
             border-radius: 50px;
-            margin-bottom: 40px;
+            font-size: 1rem;
+            box-shadow: 0 0 20px rgba(0, 98, 255, 0.5);
             cursor: pointer;
-            box-shadow: 0 4px 15px rgba(0, 98, 255, 0.4);
             transition: 0.3s;
+            margin-bottom: 20px;
         }
 
-        .conn-btn:active { transform: scale(0.95); }
+        .btn-connect:active { transform: scale(0.95); }
 
-        /* Grid Kontrol */
+        /* D-PAD Style */
         .d-pad {
             display: grid;
-            grid-template-columns: repeat(3, 85px);
-            grid-template-rows: repeat(3, 85px);
+            grid-template-columns: repeat(3, 90px);
+            grid-template-rows: repeat(3, 90px);
             gap: 15px;
-            padding: 20px;
-            background: var(--card-bg);
-            border-radius: 30px;
+            padding: 25px;
+            background: var(--glass);
+            border-radius: 40px;
             border: 1px solid rgba(255,255,255,0.1);
-            backdrop-filter: blur(10px);
+            backdrop-filter: blur(15px);
         }
 
-        .btn-control {
-            width: 85px;
-            height: 85px;
-            background: rgba(255, 255, 255, 0.1);
-            border: 1px solid rgba(255,255,255,0.2);
-            border-radius: 20px;
+        .ctrl-btn {
+            width: 90px;
+            height: 90px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 22px;
             color: white;
-            font-size: 24px;
+            font-size: 2rem;
             display: flex;
             align-items: center;
             justify-content: center;
-            cursor: pointer;
             user-select: none;
-            touch-action: manipulation;
-            transition: 0.2s;
+            cursor: pointer;
+            transition: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
-        /* Styling spesifik tombol */
-        .btn-up { grid-column: 2; background: linear-gradient(to bottom, rgba(0,242,255,0.2), transparent); }
-        .btn-down { grid-column: 2; background: linear-gradient(to top, rgba(0,242,255,0.2), transparent); }
-        .btn-left { grid-column: 1; grid-row: 2; }
-        .btn-right { grid-column: 3; grid-row: 2; }
-        
-        .btn-control:active {
+        .ctrl-btn:active {
             background: var(--primary);
             color: var(--bg);
-            box-shadow: 0 0 20px var(--primary);
-            transform: scale(0.9);
+            box-shadow: 0 0 30px var(--primary);
+            transform: scale(0.92);
         }
 
-        .center-dot {
-            grid-column: 2;
-            grid-row: 2;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.7rem;
-            color: rgba(255,255,255,0.3);
+        .up { grid-column: 2; grid-row: 1; }
+        .down { grid-column: 2; grid-row: 3; }
+        .left { grid-column: 1; grid-row: 2; }
+        .right { grid-column: 3; grid-row: 2; }
+        .stop-indicator { 
+            grid-column: 2; grid-row: 2; 
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.7rem; opacity: 0.4; letter-spacing: 1px;
         }
 
         footer {
             margin-bottom: 20px;
-            font-size: 0.7rem;
-            opacity: 0.5;
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.4);
         }
+
+        /* Hide elements if not connected */
+        .control-ui { opacity: 0.3; pointer-events: none; transition: 0.5s; }
+        .connected .control-ui { opacity: 1; pointer-events: auto; }
     </style>
 </head>
 <body>
 
     <div class="header">
         <h1>DIA CONTROL</h1>
-        <div id="status" class="status-bar">Disconnected</div>
+        <div id="status" class="status-indicator">🔴 Disconnected</div>
     </div>
 
-    <div class="control-container">
-        <button id="connectBtn" class="conn-btn" onclick="connectBT()">PAIR DEVICE</button>
+    <div class="main-layout" id="mainLayout">
+        <button id="connectBtn" class="btn-connect" onclick="initSerial()">CONNECT HC-05</button>
 
-        <div class="d-pad">
-            <div class="btn-control btn-up" onpointerdown="send('F')" onpointerup="send('S')" onpointerleave="send('S')">▲</div>
-            
-            <div class="btn-control btn-left" onpointerdown="send('L')" onpointerup="send('S')" onpointerleave="send('S')">◀</div>
-            <div class="center-dot">STOP</div>
-            <div class="btn-control btn-right" onpointerdown="send('R')" onpointerup="send('S')" onpointerleave="send('S')">▶</div>
-            
-            <div class="btn-control btn-down" onpointerdown="send('B')" onpointerup="send('S')" onpointerleave="send('S')">▼</div>
+        <div class="d-pad control-ui">
+            <div class="ctrl-btn up" onpointerdown="send('F')" onpointerup="send('S')" onpointerleave="send('S')">▲</div>
+            <div class="ctrl-btn left" onpointerdown="send('L')" onpointerup="send('S')" onpointerleave="send('S')">◀</div>
+            <div class="stop-indicator">AUTO<br>STOP</div>
+            <div class="ctrl-btn right" onpointerdown="send('R')" onpointerup="send('S')" onpointerleave="send('S')">▶</div>
+            <div class="ctrl-btn down" onpointerdown="send('B')" onpointerup="send('S')" onpointerleave="send('S')">▼</div>
         </div>
     </div>
 
-    <footer>IoT Project © 2026</footer>
+    <footer>SMK Telkom 2 Medan • IoT Project</footer>
 
     <script>
         let port;
         let writer;
         const statusEl = document.getElementById('status');
+        const mainLayout = document.getElementById('mainLayout');
         const connectBtn = document.getElementById('connectBtn');
 
-        async function connectBT() {
+        async function initSerial() {
+            if (!("serial" in navigator)) {
+                alert("Browser Anda belum mendukung Web Serial. Aktifkan 'Experimental Web Platform features' di chrome://flags");
+                return;
+            }
+
             try {
-                statusEl.innerText = "Connecting...";
+                // Meminta user memilih port (Pilih HC-05 dari daftar)
                 port = await navigator.serial.requestPort();
                 await port.open({ baudRate: 9600 });
                 
                 writer = port.writable.getWriter();
                 
-                statusEl.innerText = "Connected";
-                statusEl.style.color = "#00f2ff";
+                statusEl.innerText = "🟢 Connected to HC-05";
+                statusEl.style.borderColor = "var(--primary)";
+                mainLayout.classList.add('connected');
                 connectBtn.style.display = "none";
-                
-                // Keep-alive/check connection
+
+                // Deteksi jika koneksi terputus
                 port.addEventListener('disconnect', () => {
-                    statusEl.innerText = "Disconnected";
-                    connectBtn.style.display = "block";
+                    location.reload(); // Refresh untuk reset state
                 });
 
             } catch (err) {
                 console.error(err);
-                statusEl.innerText = "Error: " + err.message;
+                statusEl.innerText = "❌ Error: " + err.message;
             }
         }
 
@@ -193,7 +198,7 @@
                     const data = new TextEncoder().encode(char);
                     await writer.write(data);
                 } catch (e) {
-                    console.error("Gagal kirim:", e);
+                    console.error("Gagal kirim data:", e);
                 }
             }
         }
