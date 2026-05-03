@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DIA - RC Controller</title>
+    <style>
+        :root {
+            --primary: #00f2ff;
+            --secondary: #0062ff;
+            --bg: #0b0e14;
+            --card-bg: rgba(255, 255, 255, 0.05);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: radial-gradient(circle at center, #1a1f2c 0%, var(--bg) 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .header {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            letter-spacing: 2px;
+            color: var(--primary);
+            text-shadow: 0 0 10px rgba(0, 242, 255, 0.5);
+        }
+
+        .status-bar {
+            margin-top: 10px;
+            font-size: 0.8rem;
+            padding: 5px 15px;
+            border-radius: 20px;
+            background: var(--card-bg);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Container Utama */
+        .control-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        /* Tombol Koneksi */
+        .conn-btn {
+            background: linear-gradient(45deg, var(--secondary), var(--primary));
+            border: none;
+            padding: 12px 30px;
+            color: white;
+            font-weight: bold;
+            border-radius: 50px;
+            margin-bottom: 40px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 98, 255, 0.4);
+            transition: 0.3s;
+        }
+
+        .conn-btn:active { transform: scale(0.95); }
+
+        /* Grid Kontrol */
+        .d-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 85px);
+            grid-template-rows: repeat(3, 85px);
+            gap: 15px;
+            padding: 20px;
+            background: var(--card-bg);
+            border-radius: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-control {
+            width: 85px;
+            height: 85px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 20px;
+            color: white;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            touch-action: manipulation;
+            transition: 0.2s;
+        }
+
+        /* Styling spesifik tombol */
+        .btn-up { grid-column: 2; background: linear-gradient(to bottom, rgba(0,242,255,0.2), transparent); }
+        .btn-down { grid-column: 2; background: linear-gradient(to top, rgba(0,242,255,0.2), transparent); }
+        .btn-left { grid-column: 1; grid-row: 2; }
+        .btn-right { grid-column: 3; grid-row: 2; }
+        
+        .btn-control:active {
+            background: var(--primary);
+            color: var(--bg);
+            box-shadow: 0 0 20px var(--primary);
+            transform: scale(0.9);
+        }
+
+        .center-dot {
+            grid-column: 2;
+            grid-row: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            color: rgba(255,255,255,0.3);
+        }
+
+        footer {
+            margin-bottom: 20px;
+            font-size: 0.7rem;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>DIA CONTROL</h1>
+        <div id="status" class="status-bar">Disconnected</div>
+    </div>
+
+    <div class="control-container">
+        <button id="connectBtn" class="conn-btn" onclick="connectBT()">PAIR DEVICE</button>
+
+        <div class="d-pad">
+            <div class="btn-control btn-up" onpointerdown="send('F')" onpointerup="send('S')" onpointerleave="send('S')">▲</div>
+            
+            <div class="btn-control btn-left" onpointerdown="send('L')" onpointerup="send('S')" onpointerleave="send('S')">◀</div>
+            <div class="center-dot">STOP</div>
+            <div class="btn-control btn-right" onpointerdown="send('R')" onpointerup="send('S')" onpointerleave="send('S')">▶</div>
+            
+            <div class="btn-control btn-down" onpointerdown="send('B')" onpointerup="send('S')" onpointerleave="send('S')">▼</div>
+        </div>
+    </div>
+
+    <footer>IoT Project © 2026</footer>
+
+    <script>
+        let port;
+        let writer;
+        const statusEl = document.getElementById('status');
+        const connectBtn = document.getElementById('connectBtn');
+
+        async function connectBT() {
+            try {
+                statusEl.innerText = "Connecting...";
+                port = await navigator.serial.requestPort();
+                await port.open({ baudRate: 9600 });
+                
+                writer = port.writable.getWriter();
+                
+                statusEl.innerText = "Connected";
+                statusEl.style.color = "#00f2ff";
+                connectBtn.style.display = "none";
+                
+                // Keep-alive/check connection
+                port.addEventListener('disconnect', () => {
+                    statusEl.innerText = "Disconnected";
+                    connectBtn.style.display = "block";
+                });
+
+            } catch (err) {
+                console.error(err);
+                statusEl.innerText = "Error: " + err.message;
+            }
+        }
+
+        async function send(char) {
+            if (writer) {
+                try {
+                    const data = new TextEncoder().encode(char);
+                    await writer.write(data);
+                } catch (e) {
+                    console.error("Gagal kirim:", e);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
